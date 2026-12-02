@@ -1,0 +1,40 @@
+# Regras customizadas: rápidas de escrever, específicas do nosso código.
+# cdk-nag já pega curingas no synth; esta regra aponta o problema direto na linha do PR.
+rules:
+  - id: cdk-iam-wildcard-resource
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      PolicyStatement com resources ['*']. Restrinja ao ARN do recurso. Se o curinga for
+      realmente necessário, documente com Validations.of(...).acknowledge({ id, reason }).
+    metadata:
+      category: security
+      cwe: 'CWE-732: Incorrect Permission Assignment for Critical Resource'
+    patterns:
+      - pattern-either:
+          - pattern: |
+              new $IAM.PolicyStatement({..., resources: [..., '*', ...], ...})
+          - pattern: |
+              new PolicyStatement({..., resources: [..., '*', ...], ...})
+    paths:
+      include: ['infra/lib/', 'infra/bin/']
+
+  - id: cdk-iam-wildcard-action
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      PolicyStatement com ação curinga ('*' ou 'servico:*'). Liste só as ações que a
+      ferramenta do agente realmente usa.
+    metadata:
+      category: security
+    patterns:
+      - pattern-either:
+          - pattern: |
+              new $IAM.PolicyStatement({..., actions: [..., $ACTION, ...], ...})
+          - pattern: |
+              new PolicyStatement({..., actions: [..., $ACTION, ...], ...})
+      - metavariable-regex:
+          metavariable: $ACTION
+          regex: ^['"]([a-zA-Z0-9-]+:)?\*['"]$
+    paths:
+      include: ['infra/lib/', 'infra/bin/']

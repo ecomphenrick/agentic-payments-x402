@@ -1,0 +1,70 @@
+# Título no padrão Conventional Commits (bloqueia) e label de tamanho (só aviso).
+#
+# pull_request_target roda com o contexto da main e permite rotular PRs de forks.
+# É seguro AQUI porque nenhum job faz checkout ou executa código do PR.
+# Nunca adicione um checkout do head do PR neste workflow.
+name: pr-hygiene
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, metadata only
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          scopes: |
+            infra
+            agents
+            ci
+            deps
+            docs
+          requireScope: false
+
+  pr-size:
+    name: pr-size
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: codelytv/pr-size-labeler@19c335e7695ba922de938806dd129f0a9b992644 # v1.12.0
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          xs_label: 'size/xs'
+          xs_max_size: '10'
+          s_label: 'size/s'
+          s_max_size: '100'
+          m_label: 'size/m'
+          m_max_size: '400'
+          l_label: 'size/l'
+          l_max_size: '800'
+          xl_label: 'size/xl'
+          fail_if_xl: 'false'
+          message_if_xl: >
+            Este PR passou de 800 linhas. PRs grandes são revisados pior:
+            considere quebrar em partes menores.
+          files_to_ignore: |
+            **/package-lock.json

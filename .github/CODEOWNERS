@@ -1,0 +1,12 @@
+# Who must approve changes, per folder (enforced by the `main` ruleset).
+# Replace the handles with teams when the repo has more maintainers, e.g. @org/platform.
+
+*                 @gabrielmissio
+
+# Infra: IAM, AgentCore Runtime, Cognito. Needs someone from platform.
+/infra/           @gabrielmissio
+
+# The pipeline itself is attack surface: workflows, rules and exceptions.
+/.github/         @gabrielmissio
+/.semgrep/        @gabrielmissio
+/.pre-commit-config.yaml @gabrielmissio

@@ -1,0 +1,14 @@
+node_modules/
+coverage/
+cdk.out/
+.cdk.staging/
+*.sarif
+.env
+.env.*
+!.env.example
+.DS_Store
+# Python (agents)
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/

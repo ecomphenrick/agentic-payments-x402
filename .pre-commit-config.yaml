@@ -1,0 +1,58 @@
+# Camada 1: local. Pega o problema antes do push, onde é mais barato.
+#   uvx pre-commit install --install-hooks -t pre-commit -t commit-msg
+# Revs fixadas; atualize com `pre-commit autoupdate --freeze` (troca tag por SHA).
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: detect-private-key
+
+  # Segredos: gitleaks aqui + push protection do GitHub no servidor.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Mensagem de commit no padrão Conventional Commits.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+
+  # Workflows do GitHub Actions: pinning, permissões, injeção.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+
+  # infra/ (TypeScript): usa as versões travadas no package-lock (rode `npm ci` em infra/ antes).
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier (infra)
+        entry: infra/node_modules/.bin/prettier --write --ignore-unknown
+        language: system
+        files: ^infra/
+      - id: eslint
+        name: eslint (infra)
+        entry: bash -c 'cd infra && node_modules/.bin/eslint --fix "${@#infra/}"' --
+        language: system
+        files: ^infra/.*\.ts$
+      - id: tsc
+        name: tsc --noEmit (infra)
+        entry: bash -c 'cd infra && npm run --silent typecheck'
+        language: system
+        files: ^infra/.*\.ts$
+        pass_filenames: false

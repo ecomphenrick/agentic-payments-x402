@@ -1,0 +1,7 @@
+# Replaces Semgrep's defaults, so they are repeated here.
+node_modules/
+cdk.out/
+coverage/
+*.min.js
+# Rule test fixtures contain violations on purpose.
+.semgrep/*.ts
