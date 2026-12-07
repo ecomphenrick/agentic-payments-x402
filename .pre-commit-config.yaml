@@ -56,3 +56,19 @@ repos:
         language: system
         files: ^infra/.*\.ts$
         pass_filenames: false
+
+  # seller/ e buyer/ (Python): ruff com a versão travada no uv.lock de cada projeto.
+  - repo: local
+    hooks:
+      - id: ruff-seller
+        name: ruff (seller)
+        entry: bash -c 'cd seller && uv run ruff format && uv run ruff check --fix'
+        language: system
+        files: ^seller/.*\.py$
+        pass_filenames: false
+      - id: ruff-buyer
+        name: ruff (buyer)
+        entry: bash -c 'cd buyer && uv run ruff format && uv run ruff check --fix'
+        language: system
+        files: ^buyer/.*\.py$
+        pass_filenames: false
