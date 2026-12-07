@@ -42,7 +42,7 @@ repos:
     hooks:
       - id: prettier
         name: prettier (infra)
-        entry: infra/node_modules/.bin/prettier --write --ignore-unknown
+        entry: node infra/node_modules/prettier/bin/prettier.cjs --write --ignore-unknown
         language: system
         files: ^infra/
       - id: eslint
