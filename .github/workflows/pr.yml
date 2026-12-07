@@ -36,6 +36,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # seller/ e buyer/ (Python): mesmos portões da infra, um job por projeto.
+  python:
+    name: python (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [seller, buyer]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # uv com versão fixada; o Python 3.13 vem do .python-version de cada projeto.
+      - run: pipx install uv==0.11.16
+      # --locked: falha se o uv.lock não bater com o pyproject.toml (nada de versão surpresa).
+      - run: uv sync --locked
+      - run: uv run ruff format --check
+      - run: uv run ruff check
+      - run: uv run pytest
+
   infra:
     name: infra
     runs-on: ubuntu-latest
