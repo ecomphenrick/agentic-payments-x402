@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Buyer: agente que decide se compra dados x402, com teto de gasto."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "boto3>=1.44.21",
+    "x402[evm,httpx]>=2.30.0",
+]
 
 [project.scripts]
 buyer = "buyer:main"
