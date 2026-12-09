@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Seller: 3 endpoints de logística protegidos por x402 (Base Sepolia)."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi>=0.166.0",
+    "uvicorn>=0.56.0",
+    "x402[evm,fastapi]>=2.30.0",
+]
 
 [project.scripts]
 seller = "seller:main"
@@ -15,6 +19,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
