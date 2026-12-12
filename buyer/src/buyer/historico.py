@@ -23,6 +23,7 @@ class Status:
     BLOQUEADA = "bloqueada"  # parou antes de assinar (validação ou orçamento)
     FALHOU = "falhou"  # assinou, mas a liquidação falhou (reserva liberada)
     CONCLUIDA = "concluida"  # recibo com sucesso (gasto confirmado)
+    INCERTA = "incerta"  # autorização enviada, sem resposta clara: reserva mantida
 
 
 def _agora() -> str:
