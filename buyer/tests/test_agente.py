@@ -209,3 +209,9 @@ def test_erro_conhecido_da_aws_vira_mensagem_curta(monkeypatch, capsys):
     monkeypatch.setattr("buyer.asyncio.run", falha)
     assert main(["pedido", "--teto", "0.05", "--modelo", "x"]) == 1
     assert "outro BEDROCK_MODEL_ID" in capsys.readouterr().err
+
+
+def test_instrucoes_limitam_a_compra_da_pontualidade():
+    texto = instrucoes(date(2026, 12, 14))
+    assert "DENTRO dessa" in texto
+    assert "NÃO cote a outra" in texto
