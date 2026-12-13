@@ -227,8 +227,9 @@ class Pagador:
             anotar(reg, "reenvio", resultado="sem resposta", erro=type(erro).__name__)
             return fim(Status.INCERTA, "sem resposta após enviar a autorização; reserva mantida")
 
-        # 6. Recibo. Só libera a reserva quando o seller diz claramente "não pago"
-        # (402). Qualquer outra resposta estranha -> incerta, reserva mantida.
+        # 6. Recibo. O middleware x402 do seller NÃO liquida quando a rota responde
+        # erro 4xx (402, 422...): nesse caso o dinheiro não saiu e a reserva é
+        # liberada. 5xx ou outra resposta estranha -> incerta, reserva mantida.
         try:
             bruto = r.headers.get(CABECALHO_RECIBO)
             recibo = decode_payment_response_header(bruto) if bruto else None
@@ -250,8 +251,9 @@ class Pagador:
 
         razao = getattr(recibo, "error_reason", None)
         anotar(reg, "liquidação", resultado="falhou", status_http=r.status_code, motivo=razao)
-        if r.status_code != 402:
+        if not 400 <= r.status_code < 500:
             return fim(Status.INCERTA, f"resposta inesperada {r.status_code}; reserva mantida")
         self.orcamento.liberar(reserva)
-        motivo = f"liquidação recusada (402) · {razao} · {getattr(recibo, 'error_message', None)}"
+        mensagem = getattr(recibo, "error_message", None)
+        motivo = f"não liquidado ({r.status_code}) · {razao} · {mensagem}"
         return fim(Status.FALHOU, motivo)
