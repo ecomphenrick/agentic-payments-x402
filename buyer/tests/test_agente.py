@@ -215,3 +215,22 @@ def test_instrucoes_limitam_a_compra_da_pontualidade():
     texto = instrucoes(date(2026, 12, 14))
     assert "DENTRO dessa" in texto
     assert "NÃO cote a outra" in texto
+
+
+async def test_decisao_registrada_volta_na_resposta():
+    ag, _, _ = agente(
+        "0.05",
+        [
+            [usar("cotar_expressa", **CORPO)],
+            [usar("registrar_decisao", transportadora="Jato Log", rede="expressa")],
+            "Jato Log.",
+        ],
+    )
+    r = await ag.executar("Até terça 12h")
+    assert r.decisao == {"transportadora": "Jato Log", "rede": "expressa", "justificativa": ""}
+    assert r.gasto_usdc == "0.03"  # registrar a decisão não custa nada
+
+
+async def test_sem_decisao_registrada_fica_none():
+    ag, _, _ = agente("0.05", [[usar("ver_ofertas")], "Prazo típico: 2 a 6 dias úteis."])
+    assert (await ag.executar("só uma ideia")).decisao is None

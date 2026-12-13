@@ -1,0 +1,185 @@
+{
+  "descricao": "20 envios simulados (dados fictícios) para comparar a estratégia inicial com o agente. Coleta sempre no dia indicado; limite = data/hora máxima de chegada em Feira de Santana.",
+  "casos": [
+    {
+      "id": "c01",
+      "origem": "Salvador",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-15T12:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c02",
+      "origem": "Salvador",
+      "peso_kg": 5,
+      "volume_m3": 0.02,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-18T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c03",
+      "origem": "Salvador",
+      "peso_kg": 40,
+      "volume_m3": 0.1,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-16T18:00",
+      "tolerancia_brl": 10
+    },
+    {
+      "id": "c04",
+      "origem": "Salvador",
+      "peso_kg": 5,
+      "volume_m3": 0.02,
+      "coleta": "2026-12-16",
+      "limite": "2026-12-17T12:00",
+      "tolerancia_brl": 10
+    },
+    {
+      "id": "c05",
+      "origem": "Recife",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-15T12:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c06",
+      "origem": "Recife",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-17T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c07",
+      "origem": "Recife",
+      "peso_kg": 5,
+      "volume_m3": 0.015,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-21T18:00",
+      "tolerancia_brl": 10
+    },
+    {
+      "id": "c08",
+      "origem": "Recife",
+      "peso_kg": 8,
+      "volume_m3": 0.03,
+      "coleta": "2026-12-16",
+      "limite": "2026-12-21T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c09",
+      "origem": "Fortaleza",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-18T18:00",
+      "tolerancia_brl": 10
+    },
+    {
+      "id": "c10",
+      "origem": "Fortaleza",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-18T18:00",
+      "tolerancia_brl": 5
+    },
+    {
+      "id": "c11",
+      "origem": "Fortaleza",
+      "peso_kg": 12,
+      "volume_m3": 0.04,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-16T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c12",
+      "origem": "Fortaleza",
+      "peso_kg": 30,
+      "volume_m3": 0.2,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-22T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c13",
+      "origem": "Belo Horizonte",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-16T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c14",
+      "origem": "Belo Horizonte",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-22T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c15",
+      "origem": "Belo Horizonte",
+      "peso_kg": 20,
+      "volume_m3": 0.08,
+      "coleta": "2026-12-16",
+      "limite": "2026-12-24T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c16",
+      "origem": "São Paulo",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-16T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c17",
+      "origem": "São Paulo",
+      "peso_kg": 10,
+      "volume_m3": 0.05,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-23T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c18",
+      "origem": "São Paulo",
+      "peso_kg": 15,
+      "volume_m3": 0.06,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-21T18:00",
+      "tolerancia_brl": 0
+    },
+    {
+      "id": "c19",
+      "origem": "Salvador",
+      "peso_kg": 60,
+      "volume_m3": 0.3,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-15T18:00",
+      "tolerancia_brl": 15
+    },
+    {
+      "id": "c20",
+      "origem": "Recife",
+      "peso_kg": 4,
+      "volume_m3": 0.01,
+      "coleta": "2026-12-14",
+      "limite": "2026-12-18T18:00",
+      "tolerancia_brl": 10
+    }
+  ]
+}
