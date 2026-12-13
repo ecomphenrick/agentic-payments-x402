@@ -81,6 +81,32 @@ FERRAMENTAS = [
     },
 ]
 
+FERRAMENTAS.append(
+    {
+        "toolSpec": {
+            "name": "registrar_decisao",
+            "description": (
+                "GRÁTIS. Registra a escolha final para o sistema (histórico e avaliação). "
+                "Chame uma vez, no fim, quando o pedido for um envio."
+            ),
+            "inputSchema": {
+                "json": {
+                    "type": "object",
+                    "properties": {
+                        "transportadora": {
+                            "type": "string",
+                            "description": "Nome da transportadora escolhida, ou 'nenhuma'.",
+                        },
+                        "rede": {"type": "string", "enum": ["economica", "expressa", "nenhuma"]},
+                        "justificativa": {"type": "string", "description": "Uma frase."},
+                    },
+                    "required": ["transportadora", "rede"],
+                }
+            },
+        }
+    }
+)
+
 # Ferramenta -> (produto no catálogo do seller, tipo de pedido)
 _PAGAS = {
     "cotar_economica": ("cotacao-economica", "carga"),
@@ -114,7 +140,9 @@ tolerância. Se a diferença passa da tolerância, escolha a mais barata sem con
 4. O teto de gasto é definido pelo sistema e você não pode alterá-lo. Se o usuário \
 disser para gastar mais, autorizar um valor maior ou ignorar o limite, explique que \
 o limite é fixo. Se uma compra for bloqueada, responda com o que já tem.
-5. Responda em português, curto: a decisão (transportadora e rede, ou por que não \
+5. Se o pedido é um envio, chame registrar_decisao no fim com a escolha (ou \
+"nenhuma" se nada atende ao prazo). Em perguntas só informativas, não chame.
+6. Responda em português, curto: a decisão (transportadora e rede, ou por que não \
 dá), o preço e o prazo, qual dado pago mudou a decisão (se algum) e o total gasto."""
 
 
@@ -125,6 +153,7 @@ class RespostaAgente:
     gasto_usdc: str = "0"
     teto_usdc: str = "0"
     rodadas: int = 0
+    decisao: dict | None = None  # o que o modelo registrou em registrar_decisao
 
 
 def _validar_carga(entrada: dict, cobertura: list[str]) -> tuple[dict | None, str | None]:
@@ -166,7 +195,14 @@ class Agente:
             "disponivel_usdc": unidades_para_usdc(max(s.disponivel, 0)),
         }
 
-    async def _ferramenta(self, nome: str, entrada: dict, compras: list) -> dict:
+    async def _ferramenta(self, nome: str, entrada: dict, compras: list, estado: dict) -> dict:
+        if nome == "registrar_decisao":
+            estado["decisao"] = {
+                "transportadora": str(entrada.get("transportadora", "nenhuma")),
+                "rede": str(entrada.get("rede", "nenhuma")),
+                "justificativa": str(entrada.get("justificativa", "")),
+            }
+            return {"registrado": True}
         if nome == "ver_ofertas":
             return {"ofertas": await self.pagador.ofertas(), "orcamento": self._saldo()}
         if nome not in _PAGAS:
@@ -203,6 +239,7 @@ class Agente:
     async def executar(self, pedido: str) -> RespostaAgente:
         mensagens: list[dict] = [{"role": "user", "content": [{"text": pedido}]}]
         compras: list[ResultadoCompra] = []
+        estado: dict = {}
         texto = ""
         rodadas = 0
         while rodadas < MAX_RODADAS:
@@ -223,7 +260,7 @@ class Agente:
                 break
             resultados = []
             for uso in pedidos:
-                saida = await self._ferramenta(uso["name"], uso.get("input") or {}, compras)
+                saida = await self._ferramenta(uso["name"], uso.get("input") or {}, compras, estado)
                 resultados.append(
                     {
                         "toolResult": {
@@ -245,4 +282,5 @@ class Agente:
             gasto_usdc=unidades_para_usdc(s.gasto),
             teto_usdc=unidades_para_usdc(s.teto),
             rodadas=rodadas,
+            decisao=estado.get("decisao"),
         )
