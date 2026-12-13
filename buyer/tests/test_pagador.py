@@ -42,7 +42,7 @@ PRODUTOS = {
 
 class SellerFalso:
     def __init__(self, modo: str = "sucesso", **boleto_trocado) -> None:
-        self.modo = modo  # sucesso | recusa | queda | estranho
+        self.modo = modo  # sucesso | recusa | invalido | queda | estranho
         self.boleto_trocado = boleto_trocado  # ex.: pay_to de um golpista
         self.pedidos_pagos: list[str] = []
         self.pedidos: list[str] = []
@@ -52,7 +52,12 @@ class SellerFalso:
             "rede": REDE,
             "pagar_para": PAGAR_PARA,
             "produtos": [
-                {"id": pid, "rota": rota, "preco_usdc": preco}
+                {
+                    "id": pid,
+                    "rota": rota,
+                    "preco_usdc": preco,
+                    "cobertura_origens": ["Salvador", "Recife", "Fortaleza"],
+                }
                 for pid, (rota, preco, _) in PRODUTOS.items()
             ],
         }
@@ -87,6 +92,8 @@ class SellerFalso:
             raise httpx.ConnectError("conexão caiu depois de enviar a autorização")
         if self.modo == "estranho":
             return httpx.Response(500, text="erro interno")
+        if self.modo == "invalido":  # rota recusou o corpo: o seller não liquida
+            return httpx.Response(422, json={"detail": "origem inválida"})
         sucesso = self.modo == "sucesso"
         recibo = SettleResponse(
             success=sucesso,
@@ -202,6 +209,15 @@ async def test_liquidacao_recusada_libera_a_reserva():
     assert "invalid_exact_evm_transaction_failed" in resultado.motivo
     s = pagador.orcamento.situacao()
     assert (s.gasto, s.reservado, s.disponivel) == (0, 0, 30_000)
+
+
+async def test_erro_4xx_depois_do_pagamento_libera_a_reserva():
+    # O middleware x402 não liquida quando a rota responde 4xx.
+    pagador, _ = montar("0.03", SellerFalso(modo="invalido"))
+    resultado = await pagador.comprar("cotacao-expressa", json=CORPO)
+
+    assert resultado.status == Status.FALHOU
+    assert pagador.orcamento.situacao().reservado == 0
 
 
 @pytest.mark.parametrize("modo", ["queda", "estranho"])
