@@ -70,7 +70,16 @@ async def _rodar(a: argparse.Namespace, teto: int) -> int:
     return 0
 
 
+def _saida_utf8() -> None:
+    """No Windows, com `| tee`, o Python escreve em cp1252 e quebra em "→" ou "✓"."""
+    for fluxo in (sys.stdout, sys.stderr):
+        reconfigurar = getattr(fluxo, "reconfigure", None)
+        if reconfigurar:
+            reconfigurar(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _saida_utf8()
     a = _argumentos(argv)
     try:
         teto = ler_teto(a.teto)
