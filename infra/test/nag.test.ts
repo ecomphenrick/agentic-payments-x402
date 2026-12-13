@@ -4,17 +4,18 @@ import { buildStack, withNag } from './helpers.js';
 
 describe('cdk-nag AwsSolutions', () => {
   it.each([
-    ['a concrete account/region', false],
-    ['an environment-agnostic stack', true],
-  ])('synthesizes with no unacknowledged findings for %s', (_label, envAgnostic) => {
-    const { app } = buildStack({ envAgnostic });
+    ['conta/região concretas', false, false],
+    ['stack sem ambiente (como na CI)', true, false],
+    ['só a região conhecida', false, true],
+  ])('sintetiza sem achados sem justificativa: %s', (_rotulo, envAgnostic, soRegiao) => {
+    const { app } = buildStack({ envAgnostic, soRegiao });
     expect(() => withNag(app).synth()).not.toThrow();
   });
 
-  // Proves the gate is actually armed: a new wildcard without a reason breaks the synth.
-  it('blocks a wildcard permission that has no acknowledgment', () => {
+  // Prova que o portão está armado: um curinga novo sem motivo reprova o synth.
+  it('bloqueia uma permissão curinga sem justificativa', () => {
     const { app, stack } = buildStack();
-    stack.runtimeRole.addToPolicy(
+    stack.worker.addToRolePolicy(
       new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: ['*'] }),
     );
     expect(() => withNag(app).synth()).toThrow(/AwsSolutions-IAM5/);

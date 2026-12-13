@@ -104,6 +104,6 @@
     "@aws-cdk/custom-resources:logApiResponseDataPropertyTrueDefault": false,
     "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
     "@aws-cdk/s3-notifications:addS3TrustKeyPolicyForSnsSubscriptions": true,
-    "modelId": "anthropic.claude-sonnet-4-5-20250929-v1:0"
+    "modelId": "us.anthropic.claude-haiku-4-5-20251001-v1:0"
   }
 }

@@ -5,6 +5,8 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     // CDK synth is CPU-bound; a generous timeout avoids flaky CI.
     testTimeout: 30_000,
+    // O synth da stack roda no beforeAll; no Windows passa dos 10 s padrão.
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       include: ['lib/**/*.ts'],

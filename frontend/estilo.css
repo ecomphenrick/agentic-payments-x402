@@ -1,0 +1,19 @@
+:root { font-family: system-ui, sans-serif; color: #1d1d1f; background: #f6f6f4; }
+body { max-width: 880px; margin: 0 auto; padding: 1.5rem; line-height: 1.5; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+h1 { margin: 0; font-size: 1.6rem; }
+.sub { margin: 0; color: #5e5e5e; flex: 1; }
+section, form { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.2rem; margin-top: 1rem; }
+label { display: block; font-weight: 600; margin-top: .6rem; }
+textarea, input { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; border: 1px solid #bbb; border-radius: 6px; }
+button { margin-top: .8rem; padding: .55rem 1.1rem; font: inherit; border: 0; border-radius: 6px; background: #185fa5; color: #fff; cursor: pointer; }
+button.link { background: none; color: #185fa5; padding: 0; margin: 0; }
+details { margin-top: .6rem; }
+.dica { color: #5e5e5e; font-size: .9rem; margin: .3rem 0 0; }
+.erro { color: #a32d2d; min-height: 1.2em; }
+pre { white-space: pre-wrap; background: #f3f3f0; padding: .8rem; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { text-align: left; padding: .35rem; border-bottom: 1px solid #eee; vertical-align: top; word-break: break-all; }
+.selo { font-size: .85rem; padding: .1rem .5rem; border-radius: 99px; background: #eee; }
+.concluida { background: #eaf3de; color: #27500a; } .bloqueada, .erro-tarefa { background: #fcebeb; color: #791f1f; }
+.falhou, .incerta { background: #faeeda; color: #633806; }

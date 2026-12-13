@@ -3,3 +3,4 @@ coverage
 cdk.out
 .cdk.staging
 *.d.ts
+build
