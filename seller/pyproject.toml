@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.166.0",
+    "mangum>=0.22.0",
     "uvicorn>=0.56.0",
     "x402[evm,fastapi]>=2.30.0",
 ]

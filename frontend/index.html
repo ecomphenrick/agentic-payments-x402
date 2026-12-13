@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agente de frete · Agentic Payments x402</title>
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Agente de frete</h1>
+      <p class="sub">Loja de Feira de Santana · consultas pagas com x402 (USDC de teste, Base Sepolia)</p>
+      <div id="sessao"></div>
+    </header>
+
+    <main>
+      <section id="entrar" hidden>
+        <p>O acesso é só para contas convidadas.</p>
+        <button id="botao-entrar">Entrar</button>
+      </section>
+
+      <section id="app" hidden>
+        <form id="form-pedido">
+          <label for="pedido">Pedido</label>
+          <textarea id="pedido" rows="4" maxlength="1000" required
+            placeholder="Ex.: Preciso trazer 10 kg (0,05 m³) de Salvador. A coleta é segunda (14/12) e tem que chegar até terça (15/12) às 12h."></textarea>
+          <details>
+            <summary>Opções avançadas</summary>
+            <label for="teto">Teto de gasto desta tarefa (USDC de teste)</label>
+            <input id="teto" type="text" inputmode="decimal" />
+            <p class="dica">Definido aqui, fora do chat. 0 desativa compras. O texto do pedido não muda o teto.</p>
+          </details>
+          <button type="submit">Enviar ao agente</button>
+          <p id="erro" class="erro" role="alert"></p>
+        </form>
+
+        <section id="resultado" hidden>
+          <h2>Resultado <span id="status" class="selo"></span></h2>
+          <p id="totais"></p>
+          <pre id="resposta"></pre>
+          <h3>Compras desta tarefa</h3>
+          <table>
+            <thead><tr><th>Consulta</th><th>Status</th><th>Valor</th><th>Transação / motivo</th></tr></thead>
+            <tbody id="compras"></tbody>
+          </table>
+          <h3>Detalhes de cada compra</h3>
+          <div id="detalhes"></div>
+        </section>
+
+        <section>
+          <h2>Minhas tarefas</h2>
+          <ul id="tarefas"></ul>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
