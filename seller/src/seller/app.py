@@ -44,6 +44,30 @@ def _rotas_x402(config: Config) -> dict[str, RouteConfig]:
     }
 
 
+def registrar_liquidacao(contexto) -> None:
+    """Gancho do SDK chamado DEPOIS da liquidação: só aqui a venda é real.
+
+    A rota roda entre o verify e o settle; se o settle falhar, o cliente não
+    recebe o dado. Por isso a rota registra "cotação gerada (liquidação
+    pendente)" e a venda só é registrada aqui. Nunca registramos o payload.
+    """
+    resultado = contexto.result
+    if resultado.success:
+        log.info(
+            "venda confirmada valor=%s para=%s tx=%s",
+            contexto.requirements.amount,
+            contexto.requirements.pay_to,
+            resultado.transaction,
+        )
+    else:
+        log.warning("liquidação recusada motivo=%s", resultado.error_reason)
+
+
+def registrar_falha_liquidacao(contexto) -> None:
+    """O facilitador falhou ao liquidar: o cliente não recebe o dado."""
+    log.warning("liquidação falhou erro=%s", type(contexto.error).__name__)
+
+
 def criar_app(config: Config, facilitador: FacilitatorClient | None = None) -> FastAPI:
     """Cria a API.
 
@@ -55,6 +79,8 @@ def criar_app(config: Config, facilitador: FacilitatorClient | None = None) -> F
     )
     servidor = x402ResourceServer(facilitador)
     servidor.register(config.rede, ExactEvmServerScheme())
+    servidor.on_after_settle(registrar_liquidacao)
+    servidor.on_settle_failure(registrar_falha_liquidacao)
 
     app = FastAPI(title="Seller de dados de logística (x402)")
     app.add_middleware(PaymentMiddlewareASGI, routes=_rotas_x402(config), server=servidor)
@@ -96,8 +122,9 @@ def criar_app(config: Config, facilitador: FacilitatorClient | None = None) -> F
         resposta = dados.cotar(
             rede, pedido.origem, pedido.peso_kg, pedido.volume_m3, pedido.data_coleta
         )
-        # Só registramos o que foi vendido; nunca cabeçalhos de pagamento.
-        log.info("venda rede=%s origem=%s", rede, pedido.origem)
+        # A venda só é confirmada depois da liquidação (registrar_liquidacao).
+        # Nunca registramos cabeçalhos de pagamento.
+        log.info("cotação gerada rede=%s origem=%s (liquidação pendente)", rede, pedido.origem)
         return resposta
 
     @app.post("/rede-economica/cotacoes")
@@ -110,7 +137,7 @@ def criar_app(config: Config, facilitador: FacilitatorClient | None = None) -> F
 
     @app.get("/historico/pontualidade")
     def historico_pontualidade(origem: dados.Cidade | None = None) -> dict:
-        log.info("venda pontualidade origem=%s", origem or "todas")
+        log.info("pontualidade gerada origem=%s (liquidação pendente)", origem or "todas")
         return dados.pontualidade(origem)
 
     return app
