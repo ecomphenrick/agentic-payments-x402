@@ -7,13 +7,16 @@
 # qualquer permissão, inclusive a de administrador.
 #
 # Uso (na raiz, depois do deploy):  bash infra/scripts/restringir-chave.sh
-# Desfazer: aws kms put-key-policy ... com o arquivo salvo em ~/evidencias.
+# Desfazer: aws kms put-key-policy --key-id alias/agentic-payments-x402-buyer \
+#   --policy-name default --policy "file://$(cygpath -w ~/evidencias/kms-politica-antes.json)"
 set -euo pipefail
 
 PERFIL="${AWS_PROFILE:-desafio-1}"
 CHAVE="${BUYER_KMS_KEY_ID:-alias/agentic-payments-x402-buyer}"
 EVID="$HOME/evidencias"
 mkdir -p "$EVID"
+# O aws.exe do Windows não entende caminhos do Git Bash (/c/Users/...): converte.
+caminho_aws() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1"; fi; }
 
 ROLE=$(aws cloudformation describe-stacks --stack-name AgenticPaymentsX402 --profile "$PERFIL" \
   --query "Stacks[0].Outputs[?OutputKey=='RoleWorker'].OutputValue" --output text)
@@ -42,5 +45,5 @@ json.dump(politica, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
 PY
 
 aws kms put-key-policy --key-id "$ARN_CHAVE" --policy-name default --profile "$PERFIL" \
-  --policy "file://$EVID/kms-politica-depois.json"
+  --policy "file://$(caminho_aws "$EVID/kms-politica-depois.json")"
 echo "política aplicada (antes/depois salvos em $EVID)"
