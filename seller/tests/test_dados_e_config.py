@@ -64,3 +64,12 @@ def test_config_recusa_facilitador_sem_https():
 def test_config_le_do_ambiente(monkeypatch):
     monkeypatch.setenv("SELLER_PAY_TO", "0x" + "2" * 40)
     assert Config.do_ambiente().pay_to == "0x" + "2" * 40
+
+
+def test_endereco_zero_e_recusado():
+    import pytest
+
+    from seller.config import Config, ConfigInvalidaError
+
+    with pytest.raises(ConfigInvalidaError, match="endereço zero"):
+        Config(pay_to="0x" + "0" * 40)

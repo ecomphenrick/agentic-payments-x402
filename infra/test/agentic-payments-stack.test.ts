@@ -76,6 +76,21 @@ describe('carteira e orçamento', () => {
   });
 });
 
+describe('frontend', () => {
+  it('local por padrão: sem S3/CloudFront e login só para localhost:8000', () => {
+    t.resourceCountIs('AWS::CloudFront::Distribution', 0);
+    t.resourceCountIs('AWS::S3::Bucket', 0);
+    t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: ['http://localhost:8000/'],
+    });
+  });
+
+  it('hospedado na AWS quando pedido', () => {
+    const hospedado = Template.fromStack(buildStack({ frontendNaAws: true }).stack);
+    hospedado.resourceCountIs('AWS::CloudFront::Distribution', 1);
+  });
+});
+
 describe('APIs', () => {
   it('as duas APIs têm limite de requisições e logs de acesso', () => {
     const estagios = t.findResources('AWS::ApiGatewayV2::Stage');
