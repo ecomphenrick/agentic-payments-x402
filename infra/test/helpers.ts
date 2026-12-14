@@ -11,7 +11,7 @@ export const KMS_ARN =
 const codigo = lambda.Code.fromInline('def handler(e, c):\n    return None\n');
 
 /** @param envAgnostic sintetiza sem conta/região, como o `cdk synth` da CI. */
-export function buildStack({ envAgnostic = false, soRegiao = false } = {}): {
+export function buildStack({ envAgnostic = false, soRegiao = false, frontendNaAws = false } = {}): {
   app: App;
   stack: AgenticPaymentsStack;
 } {
@@ -23,7 +23,7 @@ export function buildStack({ envAgnostic = false, soRegiao = false } = {}): {
     facilitadorUrl: 'https://x402.org/facilitator',
     codigoSeller: codigo,
     codigoBuyer: codigo,
-    frontend: s3deploy.Source.data('index.html', '<!doctype html>'),
+    ...(frontendNaAws && { frontend: s3deploy.Source.data('index.html', '<!doctype html>') }),
     ...(!envAgnostic && !soRegiao && { env: { account: '123456789012', region: 'us-east-1' } }),
     // Como a CLI faz sem credenciais: só a região conhecida.
     ...(soRegiao && { env: { region: 'us-east-1' } }),

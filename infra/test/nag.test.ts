@@ -12,6 +12,11 @@ describe('cdk-nag AwsSolutions', () => {
     expect(() => withNag(app).synth()).not.toThrow();
   });
 
+  it('também com o frontend hospedado na AWS (S3 + CloudFront)', () => {
+    const { app } = buildStack({ frontendNaAws: true });
+    expect(() => withNag(app).synth()).not.toThrow();
+  });
+
   // Prova que o portão está armado: um curinga novo sem motivo reprova o synth.
   it('bloqueia uma permissão curinga sem justificativa', () => {
     const { app, stack } = buildStack();

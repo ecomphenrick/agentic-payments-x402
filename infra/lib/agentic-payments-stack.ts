@@ -26,8 +26,11 @@ export interface AgenticPaymentsStackProps extends StackProps {
   /** Pacotes das Lambdas (infra/build/*, gerados por scripts/empacotar.sh). */
   readonly codigoSeller: lambda.Code;
   readonly codigoBuyer: lambda.Code;
-  /** Arquivos estáticos do frontend (pasta frontend/). */
-  readonly frontend: s3deploy.ISource;
+  /**
+   * Arquivos do frontend para hospedar na AWS (S3 + CloudFront). Ausente = o
+   * frontend roda local (http://localhost:8000) e fala com as APIs na AWS.
+   */
+  readonly frontend?: s3deploy.ISource;
   /** Teto padrão quando o frontend não manda um (Opções avançadas). */
   readonly tetoPadraoUsdc?: string;
 }
@@ -35,7 +38,7 @@ export interface AgenticPaymentsStackProps extends StackProps {
 /**
  * Agentic Payments com x402 na AWS (deploy SEMPRE manual, nunca por CI/CD).
  *
- *   Navegador -> CloudFront/S3 (frontend) -> login Cognito (só convidados)
+ *   Navegador -> frontend (local ou CloudFront/S3) -> login Cognito (só convidados)
  *   Navegador -> API do buyer (JWT Cognito) -> Lambda api -> DynamoDB + worker
  *   Worker (agente) -> Bedrock, KMS (assina) -> API do seller (pública, x402)
  *   Seller -> facilitador x402 -> Base Sepolia
@@ -150,25 +153,10 @@ export class AgenticPaymentsStack extends Stack {
       removalPolicy: RemovalPolicy.DESTROY,
     });
 
-    // ---- Frontend: S3 privado + CloudFront --------------------------------------
-    const site = new s3.Bucket(this, 'Site', {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-    const distribuicao = new cloudfront.Distribution(this, 'Cdn', {
-      defaultRootObject: 'index.html',
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(site as unknown as s3.IBucket),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
-      },
-    });
-    const urlSite = `https://${distribuicao.distributionDomainName}`;
-    // Os tipos do CDK não fecham com `exactOptionalPropertyTypes` (isWebsite opcional).
-    const siteBucket = site as unknown as s3.IBucket;
+    // ---- Frontend: local por padrão; na AWS (S3 privado + CloudFront) se pedido --
+    const LOCAL = 'http://localhost:8000';
+    const hospedado = props.frontend ? this.hospedarFrontend() : undefined;
+    const origens = hospedado ? [hospedado.url, LOCAL] : [LOCAL];
 
     const cliente = usuarios.addClient('Frontend', {
       generateSecret: false, // página no navegador: não guarda segredo
@@ -176,8 +164,8 @@ export class AgenticPaymentsStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true }, // com PKCE
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
-        callbackUrls: [`${urlSite}/`, 'http://localhost:8000/'],
-        logoutUrls: [`${urlSite}/`, 'http://localhost:8000/'],
+        callbackUrls: origens.map((o) => `${o}/`),
+        logoutUrls: origens.map((o) => `${o}/`),
       },
       accessTokenValidity: Duration.hours(1),
       idTokenValidity: Duration.hours(1),
@@ -203,7 +191,7 @@ export class AgenticPaymentsStack extends Stack {
       description: 'API do buyer: cria e consulta tarefas do agente (login obrigatório)',
       createDefaultStage: false,
       corsPreflight: {
-        allowOrigins: [urlSite, 'http://localhost:8000'],
+        allowOrigins: origens,
         allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
         allowHeaders: ['authorization', 'content-type'],
         maxAge: Duration.hours(1),
@@ -231,23 +219,25 @@ export class AgenticPaymentsStack extends Stack {
     }
     const estagioBuyer = this.estagio(apiBuyer, 'ApiBuyerEstagio');
 
-    // ---- Publica o frontend com a configuração (nada secreto) --------------------
-    new s3deploy.BucketDeployment(this, 'PublicarSite', {
-      destinationBucket: siteBucket,
-      distribution: distribuicao,
-      sources: [
-        props.frontend,
-        s3deploy.Source.jsonData('config.json', {
-          apiBuyer: estagioBuyer.url.replace(/\/$/, ''),
-          apiSeller: estagioSeller.url.replace(/\/$/, ''),
-          cognitoDominio: dominio.baseUrl(),
-          clienteId: cliente.userPoolClientId,
-          tetoPadraoUsdc: props.tetoPadraoUsdc ?? '0.05',
-        }),
-      ],
-    });
+    // Configuração do frontend (nada secreto). Local: scripts/config-frontend.sh gera
+    // frontend/config.json a partir das saídas abaixo.
+    const config = {
+      apiBuyer: estagioBuyer.url.replace(/\/$/, ''),
+      apiSeller: estagioSeller.url.replace(/\/$/, ''),
+      cognitoDominio: dominio.baseUrl(),
+      clienteId: cliente.userPoolClientId,
+      tetoPadraoUsdc: props.tetoPadraoUsdc ?? '0.05',
+    };
+    if (hospedado && props.frontend) {
+      new s3deploy.BucketDeployment(this, 'PublicarSite', {
+        destinationBucket: hospedado.bucket,
+        distribution: hospedado.distribuicao,
+        sources: [props.frontend, s3deploy.Source.jsonData('config.json', config)],
+      });
+    }
 
-    new CfnOutput(this, 'UrlSite', { value: urlSite });
+    new CfnOutput(this, 'UrlSite', { value: hospedado?.url ?? LOCAL });
+    new CfnOutput(this, 'CognitoDominio', { value: config.cognitoDominio });
     new CfnOutput(this, 'UrlApiBuyer', { value: estagioBuyer.url });
     new CfnOutput(this, 'UrlApiSeller', { value: estagioSeller.url });
     new CfnOutput(this, 'UserPoolId', { value: usuarios.userPoolId });
@@ -256,6 +246,32 @@ export class AgenticPaymentsStack extends Stack {
     new CfnOutput(this, 'Tabela', { value: this.tabela.tableName });
 
     reconhecerExcecoes(this, props.modelId);
+  }
+
+  /** S3 privado + CloudFront (só quando o frontend é hospedado na AWS). */
+  private hospedarFrontend(): {
+    bucket: s3.IBucket;
+    distribuicao: cloudfront.Distribution;
+    url: string;
+  } {
+    const site = new s3.Bucket(this, 'Site', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+    // Os tipos do CDK não fecham com `exactOptionalPropertyTypes` (isWebsite opcional).
+    const bucket = site as unknown as s3.IBucket;
+    const distribuicao = new cloudfront.Distribution(this, 'Cdn', {
+      defaultRootObject: 'index.html',
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
+      },
+    });
+    return { bucket, distribuicao, url: `https://${distribuicao.distributionDomainName}` };
   }
 
   /** Estágio $default com logs de acesso e limite de requisições (contra abuso). */

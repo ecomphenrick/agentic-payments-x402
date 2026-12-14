@@ -33,7 +33,9 @@ const pacote = (projeto: string): lambda.Code => {
     : lambda.Code.fromInline('def handler(e, c):\n    raise RuntimeError("pacote ausente")\n');
 };
 
-const ehDeploy = process.argv.some((a) => a === 'deploy') || process.env.CDK_DEPLOY === '1';
+// O CDK roda este arquivo como subprocesso, sem saber o comando; scripts/deploy.sh
+// avisa com CDK_DEPLOY=1. Sem ele, valores fictícios só servem para synth/testes.
+const ehDeploy = process.env.CDK_DEPLOY === '1';
 if (ehDeploy) {
   const faltando = [
     buyerKmsKeyArn === FICTICIOS.buyerKmsKeyArn && 'buyerKmsKeyArn',
@@ -50,7 +52,10 @@ new AgenticPaymentsStack(app, 'AgenticPaymentsX402', {
   facilitadorUrl: contexto('facilitadorUrl', 'https://x402.org/facilitator'),
   codigoSeller: pacote('seller'),
   codigoBuyer: pacote('buyer'),
-  frontend: s3deploy.Source.asset(join(raiz, 'frontend')),
+  // Frontend na AWS (S3 + CloudFront) só com -c frontendNaAws=true; padrão: local.
+  ...(app.node.tryGetContext('frontendNaAws') === 'true' && {
+    frontend: s3deploy.Source.asset(join(raiz, 'frontend'), { exclude: ['config.json'] }),
+  }),
   env: {
     ...(process.env.CDK_DEFAULT_ACCOUNT && { account: process.env.CDK_DEFAULT_ACCOUNT }),
     ...(process.env.CDK_DEFAULT_REGION && { region: process.env.CDK_DEFAULT_REGION }),

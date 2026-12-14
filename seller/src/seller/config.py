@@ -32,6 +32,12 @@ class Config:
             raise ConfigInvalidaError(
                 "SELLER_PAY_TO precisa ser um endereço EVM (0x + 40 caracteres hexadecimais)."
             )
+        if int(self.pay_to, 16) == 0:
+            # 0x000...0 é o valor fictício do .env.example e do synth da CI: pagar
+            # para ele queimaria o dinheiro. Recusar na partida.
+            raise ConfigInvalidaError(
+                "SELLER_PAY_TO não pode ser o endereço zero (valor fictício)."
+            )
         if not self.facilitador_url.startswith("https://"):
             raise ConfigInvalidaError("X402_FACILITATOR_URL precisa usar https://.")
 

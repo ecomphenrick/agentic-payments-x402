@@ -78,27 +78,32 @@ export function reconhecerExcecoes(stack: Stack, modelId: string): void {
     },
   );
 
-  Validations.of(filho('Site')).acknowledge({
-    id: 'AwsSolutions-S1',
-    reason: 'Bucket privado só com arquivos estáticos públicos do frontend; acesso via CloudFront.',
-  });
-  Validations.of(filho('Cdn')).acknowledge(
-    {
-      id: 'AwsSolutions-CFR1',
-      reason: 'Demo acadêmica sem restrição geográfica de público.',
-    },
-    { id: 'AwsSolutions-CFR2', reason: 'WAF tem custo fixo mensal; a API tem limite de taxa.' },
-    {
-      id: 'AwsSolutions-CFR3',
-      reason: 'Site estático sem dados de usuário; logs ficam nas APIs (logs de acesso).',
-    },
-    {
-      id: 'AwsSolutions-CFR4',
+  const site = stack.node.tryFindChild('Site');
+  const cdn = stack.node.tryFindChild('Cdn');
+  if (site && cdn) {
+    Validations.of(site).acknowledge({
+      id: 'AwsSolutions-S1',
       reason:
-        'Sem domínio próprio, o certificado padrão do CloudFront fica em TLSv1 (fixo); ' +
-        'com domínio próprio, usar TLS_V1_2_2021.',
-    },
-  );
+        'Bucket privado só com arquivos estáticos públicos do frontend; acesso via CloudFront.',
+    });
+    Validations.of(cdn).acknowledge(
+      {
+        id: 'AwsSolutions-CFR1',
+        reason: 'Demo acadêmica sem restrição geográfica de público.',
+      },
+      { id: 'AwsSolutions-CFR2', reason: 'WAF tem custo fixo mensal; a API tem limite de taxa.' },
+      {
+        id: 'AwsSolutions-CFR3',
+        reason: 'Site estático sem dados de usuário; logs ficam nas APIs (logs de acesso).',
+      },
+      {
+        id: 'AwsSolutions-CFR4',
+        reason:
+          'Sem domínio próprio, o certificado padrão do CloudFront fica em TLSv1 (fixo); ' +
+          'com domínio próprio, usar TLS_V1_2_2021.',
+      },
+    );
+  }
 
   // Função auxiliar do CDK que copia o frontend para o bucket (BucketDeployment).
   const copiador = stack.node.children.find((c) =>
@@ -118,7 +123,9 @@ export function reconhecerExcecoes(stack: Stack, modelId: string): void {
         id: `AwsSolutions-IAM5[Resource::arn:${particao}:s3:::cdk-hnb659fds-assets-${conta}-${regiao}/*]`,
         reason: motivo,
       },
-      { id: `AwsSolutions-IAM5[Resource::${recurso(idLogico(filho('Site')))}/*]`, reason: motivo },
+      ...(site
+        ? [{ id: `AwsSolutions-IAM5[Resource::${recurso(idLogico(site))}/*]`, reason: motivo }]
+        : []),
       { id: 'AwsSolutions-IAM5[Resource::*]', reason: motivo },
     );
   }

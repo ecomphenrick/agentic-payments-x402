@@ -12,3 +12,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# configuração local do frontend (gerada por infra/scripts/config-frontend.sh)
+frontend/config.json
